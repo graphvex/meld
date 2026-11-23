@@ -1,11 +1,13 @@
 #ifndef MELD_RENDER_H
 #define MELD_RENDER_H
 
-// render/render.h — explicit post-processing filter chain (bloom, tonemap,
-// exposure, and opt-in Dither; never TAA).
-//
-// Explicit Filter Law: no TAA; dithering is a deliberate PostChain step that
-// must be explicitly added by the developer.
+/**
+ * render/render.h, explicit post-processing filter chain (bloom, tonemap,
+ * exposure, and opt-in Dither; never TAA).
+ *
+ * Explicit Filter Law: no TAA; dithering is a deliberate PostChain step that
+ * must be explicitly added by the developer.
+ */
 
 #include "vex.h"
 
