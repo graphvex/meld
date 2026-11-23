@@ -1,8 +1,10 @@
 #ifndef MELD_SCENE_H
 #define MELD_SCENE_H
 
-// scene/scene.h — retained Mesh, Meshlet, Transform, Camera (no TAA jitter),
-// Light and Sprite.
+/**
+ * scene/scene.h, retained Mesh, Meshlet, Transform, Camera (no TAA jitter),
+ * Light and Sprite.
+ */
 
 #include "entity/entity.h"
 #include "graphvex.h"
@@ -10,11 +12,24 @@
 #define MESHLET_MAX_VERTICES  64u
 #define MESHLET_MAX_TRIANGLES 128u
 
+;;CLASSNAME("MeldBuffer")
+
+typedef struct MeldBuffer {
+    vpointer data;
+    bytes capacity;
+    u32 usage;
+    u32 stride;
+    u32 flags;
+    u32 _pad;
+} MeldBuffer;
+
+_Static_assert(sizeof(MeldBuffer) == 32, "MeldBuffer obeys 32-byte floor");
+
 ;;CLASSNAME("Mesh")
 
 typedef struct Mesh {
-    GpuBuffer vertexBuffer;
-    GpuBuffer indexBuffer;
+    MeldBuffer vertexBuffer;
+    MeldBuffer indexBuffer;
     u32 vertexCount;
     u32 indexCount;
     u32 meshletCount;
@@ -57,7 +72,7 @@ mat4f Transform_toMat4(const Transform *self);
 
 ;;CLASSNAME("Camera")
 
-// Explicit Filter Law: Camera carries zero sub-pixel jitter (no TAA).
+/** Explicit Filter Law: Camera carries zero sub-pixel jitter (no TAA). */
 typedef struct Camera {
     f32 fovRadians;
     f32 aspect;

@@ -1,10 +1,25 @@
-// scene/scene.c — Transform and Camera (reversed-Z infinite projection, no TAA).
+/** scene/scene.c, Transform and Camera (reversed-Z infinite projection, no TAA). */
 
 #include "vex.h"
 #include "meld.h"
 
-;;OVERVIEW
 ;;DEFINITION
+/**
+ * Local 3D Transform (position, normalized quaternion rotation, scale) and
+ * Camera projection math using reversed-Z infinite perspective without TAA.
+ */
+;;OVERVIEW
+/**
+ * ============================================================================
+ * CLASSES: Transform, Camera (meld/scene/scene.c)
+ * ============================================================================
+ * Scene TRS matrix conversion and reversed-Z infinite projection matrix builder.
+ *
+ * FUNCTION REGISTRY:
+ *   - Transform_0 / Transform_3 / Transform_toMat4
+ *   - Camera_0 / Camera_3 / Camera_reversedZInfiniteProj
+ * ============================================================================
+ */
 
 Transform Transform_3(vec3f pos, quat32 rot, vec3f scale) {
     return (Transform){
@@ -33,7 +48,8 @@ static vec3f Transform_localPosition(const Transform *self) {
 }
 
 mat4f Transform_toMat4(const Transform *self) {
-    if (!self) return mat4f_identity();
+    if (!self)
+        return mat4f_identity();
     mat3f rot = quat32_toMat3(Transform_localRotation(self));
     vec3f s = Transform_localScale(self);
     vec3f p = Transform_localPosition(self);
@@ -49,9 +65,12 @@ mat4f Transform_toMat4(const Transform *self) {
 }
 
 Camera Camera_3(f32 fovRadians, f32 aspect, f32 nearPlane) {
-    if (fovRadians <= 0.0f) fovRadians = 1.04719755f;
-    if (aspect <= 0.0f) aspect = 1.0f;
-    if (nearPlane <= 0.0f) nearPlane = 0.1f;
+    if (fovRadians <= 0.0f)
+        fovRadians = 1.04719755f;
+    if (aspect <= 0.0f)
+        aspect = 1.0f;
+    if (nearPlane <= 0.0f)
+        nearPlane = 0.1f;
     return (Camera){
         .fovRadians = fovRadians,
         .aspect = aspect,
@@ -80,11 +99,11 @@ static f32 Camera_nearPlane(const Camera *self) {
 }
 
 mat4f Camera_reversedZInfiniteProj(const Camera *self) {
-    if (!self) return mat4f_identity();
+    if (!self)
+        return mat4f_identity();
     f32 f = 1.0f / tanf(Camera_fovRadians(self) * 0.5f);
     f32 a = Camera_aspect(self);
     f32 n = Camera_nearPlane(self);
-    // Left-handed (+Z forward), reversed-Z (near -> 1, infinite far -> 0)
     return mat4f_4(
         vec4f_4(f / a, 0.0f, 0.0f, 0.0f),
         vec4f_4(0.0f,  f,    0.0f, 0.0f),
