@@ -1,4 +1,4 @@
-# meld — Repo-Local Living Preferences
+# meld, Repo-Local Living Preferences
 
 ## Constitution Link
 
@@ -6,7 +6,7 @@ gist.md (`../../../../metadata/gists/preferences/gist.md`) is the compressed law
 
 ## Tier and Ownership
 
-**Tier:** `core` — the retained renderer.
+**Tier:** `core`, the retained renderer.
 **Owns:** coordinates (precision tiers, floating origin, units, chunks), spaces and portals, entities, scenes, materials, terrain, procedural generation, `Mesh`/`Meshlet`, render passes, the scene-image output.
 **Does not own:** the GPU API (graphvex), UI composition (collage), UI widgets (darling), physics response (ramon), the scalar and vector floor (lib), allocation (re), persistence storage (rangoon).
 Includes point down only: graphvex API, vexspoke, re, lib, rangoon's C ABI. Never collage, darling, hotcwap or driver headers.
@@ -67,11 +67,11 @@ Includes point down only: graphvex API, vexspoke, re, lib, rangoon's C ABI. Neve
 
 ## Repo-Local Extensions
 
-* None — no managed exceptions to universal laws.
+* None, no managed exceptions to universal laws.
 
 ## Readiness Cross-Reference
 
 * Feature readiness: meld readiness gist.
 * Open blockers: ecosystem blockers gist.
-* Proof lawbook: `tests/test-preferences.md` — `./tools/prefs test "<title>"`.
-* Evidence ledger: `metadata/gists/test-checklist.md` — `python3 tools/test_checklist.py check`.
+* Proof lawbook: `tests/test-preferences.md`, `./tools/prefs test "<title>"`.
+* Evidence ledger: `metadata/gists/test-checklist.md`, `python3 tools/test_checklist.py check`.

@@ -1,18 +1,20 @@
 #ifndef MELD_H
 #define MELD_H
 
-// meld.h — the one include door of the meld retained 2D/3D renderer.
-//
-// Tier: core. Owns coordinates (F32, IF64, D64, LD128, FloatingOrigin,
-// UnitScale, Cell, ChunkKey), spaces & portals, entities, scenes, materials,
-// terrain, deterministic procedural generation, retained GPU buffers, render
-// passes (explicit post filters, no TAA), and the SceneImage producer ring.
+/**
+ * meld.h, the one include door of the meld retained 2D/3D renderer.
+ *
+ * Tier: core. Owns coordinates (F32, IF64, D64, LD128, FloatingOrigin,
+ * UnitScale, Cell, ChunkKey), spaces & portals, entities, scenes, materials,
+ * terrain, deterministic procedural generation, retained GPU buffers, render
+ * passes (explicit post filters, no TAA), and the SceneImage producer ring.
+ */
 
 #include "vex.h"
 #include "graphvex.h"
 #include "math/coord_frame.h"
 
-// One Type Registry Law: meld owns 0x0180 - 0x01FF.
+/** One Type Registry Law: meld owns 0x0180 - 0x01FF. */
 #define ID_MELD_COORD_SPACE     0x0180u
 #define ID_MELD_FLOATING_ORIGIN 0x0181u
 #define ID_MELD_SPACE           0x0182u
