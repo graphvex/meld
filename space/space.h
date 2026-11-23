@@ -1,10 +1,12 @@
 #ifndef MELD_SPACE_H
 #define MELD_SPACE_H
 
-// space/space.h — flat Euclidean spaces connected by rigid-transform Portals.
-//
-// Portal Topology Law: every Space is flat Euclidean with its own CoordSpace;
-// non-Euclidean behaviour comes purely from the SpaceGraph topology.
+/**
+ * space/space.h, flat Euclidean spaces connected by rigid-transform Portals.
+ *
+ * Portal Topology Law: every Space is flat Euclidean with its own CoordSpace;
+ * non-Euclidean behaviour comes purely from the SpaceGraph topology.
+ */
 
 #include "coord/coord.h"
 
@@ -17,6 +19,9 @@ typedef struct SpaceId {
     u32 generation;
 } SpaceId;
 
+SpaceId SpaceId_0();
+SpaceId SpaceId_2(u32 index, u32 generation);
+#define SpaceId(...) CONSTRUCTOR_DISPATCH(SpaceId, __VA_ARGS__)
 bool SpaceId_equals(SpaceId a, SpaceId b);
 
 ;;CLASSNAME("Space")
@@ -69,6 +74,7 @@ typedef struct PortalFace {
 _Static_assert(sizeof(PortalFace) == 160, "PortalFace obeys 32-byte multiple (160B)");
 
 PortalFace PortalFace_5(vec3d center, vec3d right, vec3d up, d64 halfWidth, d64 halfHeight);
+#define PortalFace(...) CONSTRUCTOR_DISPATCH(PortalFace, __VA_ARGS__)
 
 ;;CLASSNAME("Portal")
 
@@ -85,11 +91,16 @@ typedef struct Portal {
 
 _Static_assert(sizeof(Portal) % 32 == 0, "Portal obeys 32-byte floor");
 
+Portal Portal_0();
+#define Portal(...) CONSTRUCTOR_DISPATCH(Portal, __VA_ARGS__)
+
 ;;CLASSNAME("Traversal")
 
-// Tests segment p0 -> p1 against portal.faceA; if crossed in the same tick,
-// transforms p1 and velocity into spaceB (and restores/collapses 2D depth if
-// configured), writing outSpace, outPos, outVel and outDepthRestore.
+/**
+ * Tests segment p0 to p1 against portal.faceA; if crossed in the same tick,
+ * transforms p1 and velocity into spaceB (and restores/collapses 2D depth if
+ * configured), writing outSpace, outPos, outVel and outDepthRestore.
+ */
 bool Traversal_tryCross(const Portal *portal,
                         SpaceId currentSpace,
                         vec3d p0,
