@@ -1,8 +1,10 @@
 #ifndef MELD_COORD_H
 #define MELD_COORD_H
 
-// coord/coord.h — precision tiers (F32, IF64, D64, LD128), UnitScale, Cell,
-// ChunkKey, CoordSpace, and FloatingOrigin.
+/**
+ * coord/coord.h, precision tiers (F32, IF64, D64, LD128), UnitScale, Cell,
+ * ChunkKey, CoordSpace, and FloatingOrigin.
+ */
 
 #include "vex.h"
 #include "math/coord_frame.h"
@@ -10,7 +12,7 @@
 #define CHUNK_SHIFT_DEFAULT 5u
 #define UNIT_SCALE_DEFAULT  1.0
 
-// ---------------------------------------------------------------- CoordPrecision
+/** ---------------------------------------------------------------- CoordPrecision */
 
 ;;CLASSNAME("CoordPrecision")
 
@@ -22,10 +24,10 @@ typedef enum CoordPrecision {
     COORD_PRECISION_COUNT = 4
 } CoordPrecision;
 
-const char *CoordPrecision_name(CoordPrecision tier);
+string CoordPrecision_name(CoordPrecision tier);
 bytes CoordPrecision_positionStride(CoordPrecision tier);
 
-// ---------------------------------------------------------------- UnitScale
+/** ---------------------------------------------------------------- UnitScale */
 
 ;;CLASSNAME("UnitScale")
 
@@ -49,7 +51,7 @@ d64 UnitScale_metresPerUnit(const UnitScale *self);
 d64 UnitScale_fromMetres(const UnitScale *self, d64 metres);
 d64 UnitScale_toMetres(const UnitScale *self, d64 sceneUnits);
 
-// ---------------------------------------------------------------- Cell & ChunkKey
+/** ---------------------------------------------------------------- Cell & ChunkKey */
 
 ;;CLASSNAME("Cell")
 
@@ -84,7 +86,7 @@ _Static_assert(sizeof(ChunkKey) == 32, "ChunkKey obeys 32-byte floor");
 ChunkKey ChunkKey_fromCell(Cell cell, u32 chunkShift);
 bool ChunkKey_equals(ChunkKey a, ChunkKey b);
 
-// ---------------------------------------------------------------- PositionIF64 & PositionLD128
+/** ---------------------------------------------------------------- PositionIF64 & PositionLD128 */
 
 ;;CLASSNAME("PositionIF64")
 
@@ -129,7 +131,7 @@ Cell          PositionLD128_cell(PositionLD128 self);
 vec3d         PositionLD128_toVec3dRelative(PositionLD128 self, PositionLD128 origin);
 vec3f         PositionLD128_toVec3fRelative(PositionLD128 self, PositionLD128 origin);
 
-// ---------------------------------------------------------------- CoordSpace & FloatingOrigin
+/** ---------------------------------------------------------------- CoordSpace & FloatingOrigin */
 
 ;;CLASSNAME("CoordSpace")
 

@@ -1,12 +1,32 @@
-// coord/coord.c — precision tiers, UnitScale, Cell, ChunkKey, and FloatingOrigin.
+/** coord/coord.c, precision tiers, UnitScale, Cell, ChunkKey, and FloatingOrigin. */
 
 #include "vex.h"
 #include "coord/coord.h"
 
-;;OVERVIEW
 ;;DEFINITION
+/**
+ * Precision tiers, UnitScale, integer Cell and ChunkKey coordinates,
+ * fixed-fraction PositionIF64/PositionLD128 types, CoordSpace, and
+ * FloatingOrigin camera-relative rebasing for large Meld worlds.
+ */
+;;OVERVIEW
+/**
+ * ============================================================================
+ * MODULE: Coord (meld/coord/coord.c)
+ * ============================================================================
+ * Multi-precision spatial coordinate math and floating-origin rebasing.
+ *
+ * FUNCTION REGISTRY:
+ *   - CoordPrecision_name / CoordPrecision_positionStride
+ *   - UnitScale_0 / UnitScale_1 / UnitScale_fromMetres / UnitScale_toMetres
+ *   - Cell_0 / Cell_3 / Cell_fromVec3f / Cell_fromVec3d / Cell_equals
+ *   - ChunkKey_fromCell / ChunkKey_equals
+ *   - PositionIF64_* / PositionLD128_*
+ *   - CoordSpace_0 / CoordSpace_4 / FloatingOrigin_*
+ * ============================================================================
+ */
 
-const char *CoordPrecision_name(CoordPrecision tier) {
+string CoordPrecision_name(CoordPrecision tier) {
     switch (tier) {
         case COORD_PRECISION_F32:   return "F32";
         case COORD_PRECISION_IF64:  return "IF64";
@@ -26,7 +46,7 @@ bytes CoordPrecision_positionStride(CoordPrecision tier) {
     }
 }
 
-// ---------------------------------------------------------------- UnitScale
+/** ---------------------------------------------------------------- UnitScale */
 
 UnitScale UnitScale_1(d64 unitsPerMetre) {
     if (!isfinite(unitsPerMetre) || unitsPerMetre <= 0.0) {
@@ -60,7 +80,7 @@ d64 UnitScale_toMetres(const UnitScale *self, d64 sceneUnits) {
     return sceneUnits * UnitScale_metresPerUnit(self);
 }
 
-// ---------------------------------------------------------------- Cell & ChunkKey
+/** ---------------------------------------------------------------- Cell & ChunkKey */
 
 Cell Cell_3(i64 h, i64 v, i64 d) {
     return (Cell){ .h = h, .v = v, .d = d, ._pad = 0 };
@@ -92,7 +112,8 @@ bool Cell_equals(Cell a, Cell b) {
 }
 
 ChunkKey ChunkKey_fromCell(Cell cell, u32 chunkShift) {
-    if (chunkShift > 62u) chunkShift = CHUNK_SHIFT_DEFAULT;
+    if (chunkShift > 62u)
+        chunkShift = CHUNK_SHIFT_DEFAULT;
     return (ChunkKey){
         .h = cell.h >> chunkShift,
         .v = cell.v >> chunkShift,
@@ -105,7 +126,7 @@ bool ChunkKey_equals(ChunkKey a, ChunkKey b) {
     return a.h == b.h && a.v == b.v && a.d == b.d;
 }
 
-// ---------------------------------------------------------------- PositionIF64
+/** ---------------------------------------------------------------- PositionIF64 */
 
 PositionIF64 PositionIF64_3(if64 h, if64 v, if64 d) {
     return (PositionIF64){ .h = h, .v = v, .d = d, ._pad = if64_0() };
@@ -141,7 +162,7 @@ vec3f PositionIF64_toVec3fRelative(PositionIF64 self, PositionIF64 origin) {
     );
 }
 
-// ---------------------------------------------------------------- PositionLD128
+/** ---------------------------------------------------------------- PositionLD128 */
 
 PositionLD128 PositionLD128_3(ld128 h, ld128 v, ld128 d) {
     return (PositionLD128){ .h = h, .v = v, .d = d, ._pad = ld128_0() };
@@ -201,11 +222,13 @@ vec3f PositionLD128_toVec3fRelative(PositionLD128 self, PositionLD128 origin) {
     );
 }
 
-// ---------------------------------------------------------------- CoordSpace & FloatingOrigin
+/** ---------------------------------------------------------------- CoordSpace & FloatingOrigin */
 
 CoordSpace CoordSpace_4(CoordPrecision precision, CoordFrame frame, u32 dimension, d64 unitsPerMetre) {
-    if (dimension != 2u && dimension != 3u) dimension = 3u;
-    if (!CoordFrame_isValid((u32) frame)) frame = COORD_FRAME_DEFAULT;
+    if (dimension != 2u && dimension != 3u)
+        dimension = 3u;
+    if (!CoordFrame_isValid((u32) frame))
+        frame = COORD_FRAME_DEFAULT;
     return (CoordSpace){
         .precision = precision,
         .frame = frame,
