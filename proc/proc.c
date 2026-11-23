@@ -1,10 +1,28 @@
-// proc/proc.c — deterministic Cell-seeded hashes, value noise and Chunk descriptors.
+/** proc/proc.c, deterministic Cell-seeded hashes, value noise and Chunk descriptors. */
 
 #include "vex.h"
 #include "proc/proc.h"
 
-;;OVERVIEW
 ;;DEFINITION
+/**
+ * Deterministic cell-seeded hashing, 3D lattice value noise, and procedural
+ * Chunk descriptors for Meld world generation. Pure value helpers with zero
+ * heap allocation or shared mutable state.
+ */
+;;OVERVIEW
+/**
+ * ============================================================================
+ * MODULE: Proc (meld/proc/proc.c)
+ * ============================================================================
+ * Deterministic procedural primitives seeded by worldSeed and Cell coordinates.
+ *
+ * FUNCTION REGISTRY:
+ *   - Seed_forCell(worldSeed, cell, streamId)
+ *   - Seed_unitFloat(seed)
+ *   - Noise_value3D(worldSeed, cell, localFrac)
+ *   - Chunk_3(key, chunkShift, worldSeed)
+ * ============================================================================
+ */
 
 static u64 splitmix64(u64 x) {
     x += 0x9E3779B97F4A7C15ULL;
@@ -22,7 +40,6 @@ u64 Seed_forCell(u64 worldSeed, Cell cell, u32 streamId) {
 }
 
 f32 Seed_unitFloat(u64 seed) {
-    // 24 bits of mantissa in [0.0f, 1.0f)
     u32 bits = (u32) (seed >> 40);
     return (f32) bits * (1.0f / 16777216.0f);
 }
@@ -69,7 +86,8 @@ f32 Noise_value3D(u64 worldSeed, Cell cell, vec3f localFrac) {
 }
 
 Chunk Chunk_3(ChunkKey key, u32 chunkShift, u64 worldSeed) {
-    if (chunkShift > 16u) chunkShift = CHUNK_SHIFT_DEFAULT;
+    if (chunkShift > 16u)
+        chunkShift = CHUNK_SHIFT_DEFAULT;
     return (Chunk){
         .key = key,
         .chunkShift = chunkShift,
