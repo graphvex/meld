@@ -1,10 +1,25 @@
-// terrain/terrain.c — bilinear heightmap sampling for terrain rendering and queries.
+/** terrain/terrain.c, bilinear heightmap sampling for terrain rendering and queries. */
 
 #include "vex.h"
 #include "terrain/terrain.h"
 
-;;OVERVIEW
 ;;DEFINITION
+/**
+ * Bilinear heightmap sampler for Meld terrain rendering and spatial queries.
+ * Clamps normalized (u, v) coordinates into [0, 1] and interpolates over the
+ * caller-owned square sample grid.
+ */
+;;OVERVIEW
+/**
+ * ============================================================================
+ * CLASS: Heightmap (meld/terrain/terrain.c)
+ * ============================================================================
+ * Read-only bilinear sampling over a square f32 height grid.
+ *
+ * FUNCTION REGISTRY:
+ *   - Heightmap_sampleBilinear(self, u, v)
+ * ============================================================================
+ */
 
 ;;GETTER
 static const f32 *Heightmap_samples(const Heightmap *self) {
@@ -18,11 +33,16 @@ static u32 Heightmap_edgeSamples(const Heightmap *self) {
 f32 Heightmap_sampleBilinear(const Heightmap *self, f32 u, f32 v) {
     const f32 *s = Heightmap_samples(self);
     u32 n = Heightmap_edgeSamples(self);
-    if (!self || !s || n < 2u) return 0.0f;
-    if (u < 0.0f) u = 0.0f;
-    if (u > 1.0f) u = 1.0f;
-    if (v < 0.0f) v = 0.0f;
-    if (v > 1.0f) v = 1.0f;
+    if (!self || !s || n < 2u)
+        return 0.0f;
+    if (u < 0.0f)
+        u = 0.0f;
+    if (u > 1.0f)
+        u = 1.0f;
+    if (v < 0.0f)
+        v = 0.0f;
+    if (v > 1.0f)
+        v = 1.0f;
 
     f32 maxIdx = (f32) (n - 1u);
     f32 gx = u * maxIdx;

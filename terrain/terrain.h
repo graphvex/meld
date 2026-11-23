@@ -1,8 +1,10 @@
 #ifndef MELD_TERRAIN_H
 #define MELD_TERRAIN_H
 
-// terrain/terrain.h — chunk-aligned heightmaps (2^chunkShift + 1 shared-border
-// samples), TerrainTile, and bilinear CPU height query.
+/**
+ * terrain/terrain.h, chunk-aligned heightmaps (2^chunkShift + 1 shared-border
+ * samples), TerrainTile, and bilinear CPU height query.
+ */
 
 #include "coord/coord.h"
 
@@ -18,7 +20,7 @@ typedef struct Heightmap {
 
 _Static_assert(sizeof(Heightmap) == 32, "Heightmap obeys 32-byte floor");
 
-// Returns bilinearly interpolated height for normalized tile UV in [0, 1].
+/** Returns bilinearly interpolated height for normalized tile UV in [0, 1]. */
 f32 Heightmap_sampleBilinear(const Heightmap *self, f32 u, f32 v);
 
 ;;CLASSNAME("TerrainTile")
