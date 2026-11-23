@@ -1,7 +1,7 @@
 #ifndef MELD_MATERIAL_H
 #define MELD_MATERIAL_H
 
-// material/material.h — PBR material record (albedo, normal, ORM, emissive, height).
+/** material/material.h, PBR material record (albedo, normal, ORM, emissive, height). */
 
 #include "graphvex.h"
 
