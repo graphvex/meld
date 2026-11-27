@@ -3,8 +3,11 @@
 
 #include "vex.h"
 #include "nio/mem.h"
+#include "vio/vio.h"
 
 MemoryArena *Meld_arena();
+VideoPool *Meld_scenePool();
+VideoArena *Meld_sceneArena();
 fn Meld_arenaShutdown();
 
 #endif

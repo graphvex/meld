@@ -20,17 +20,46 @@
  * ============================================================================
  */
 
-static MemoryArena *s_meldArena = nullptr;
+static constexpr bytes MELD_SCENE_POOL_BYTES = 32u * 1024u * 1024u;
 
-/** Lazily create and return Meld's page-pooled MemoryArena. */
+static MemoryArena *s_meldArena = nullptr;
+static VideoPool *s_meldScenePool = nullptr;
+static VideoArena *s_meldSceneArena = nullptr;
+
+/** Lazily create and return Meld's page-pooled CPU MemoryArena. */
 MemoryArena *Meld_arena() {
     if (s_meldArena == nullptr)
         s_meldArena = MemoryArena();
     return s_meldArena;
 }
 
-/** Destroy Meld's MemoryArena and return all pages to MemoryPool. */
+/** Lazily create and return Meld's standalone guard-paged 3D scene VideoPool. */
+VideoPool *Meld_scenePool() {
+    if (s_meldScenePool == nullptr)
+        s_meldScenePool = VideoPool(MELD_SCENE_POOL_BYTES);
+    return s_meldScenePool;
+}
+
+/** Lazily create and return Meld's standalone 3D scene VideoArena. */
+VideoArena *Meld_sceneArena() {
+    if (s_meldSceneArena == nullptr) {
+        VideoPool *pool = Meld_scenePool();
+        if (pool != nullptr)
+            s_meldSceneArena = VideoArena(pool, VIDEO_MEMORY_SHARED, 0u);
+    }
+    return s_meldSceneArena;
+}
+
+/** Destroy Meld's scene pool, scene arena, and CPU MemoryArena. */
 fn Meld_arenaShutdown() {
+    if (s_meldSceneArena != nullptr) {
+        VideoArena_destroy(s_meldSceneArena);
+        s_meldSceneArena = nullptr;
+    }
+    if (s_meldScenePool != nullptr) {
+        VideoPool_destroy(s_meldScenePool);
+        s_meldScenePool = nullptr;
+    }
     if (s_meldArena != nullptr) {
         MemoryArena_destroy(s_meldArena);
         s_meldArena = nullptr;
