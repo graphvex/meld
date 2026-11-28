@@ -4,10 +4,18 @@
 #include "vex.h"
 #include "nio/mem.h"
 #include "vio/vio.h"
+#include "core/graphics.h"
+
+;;CLASSNAME("ScenePool")
+typedef ImagePool ScenePool;
+
+;;CLASSNAME("SceneArena")
+typedef ImageArena SceneArena;
 
 MemoryArena *Meld_arena();
-VideoPool *Meld_scenePool();
-VideoArena *Meld_sceneArena();
+ScenePool *Meld_scenePool();
+SceneArena *Meld_sceneArena();
+bool Meld_bindGraphics(Graphics *g);
 fn Meld_arenaShutdown();
 
 #endif
