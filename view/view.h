@@ -41,7 +41,7 @@ typedef struct SceneImage {
     u8 _pad[19];
 } SceneImage;
 
-_Static_assert(sizeof(SceneImage) == 96, "SceneImage obeys 32-byte multiple (96B)");
+_Static_assert(sizeof(SceneImage) == 128, "SceneImage obeys 32-byte multiple (128B)");
 
 ;;CLASSNAME("SceneImageRing")
 
@@ -54,7 +54,7 @@ typedef struct SceneImageRing {
     u8 _pad[15];
 } SceneImageRing;
 
-_Static_assert(sizeof(SceneImageRing) == 320, "SceneImageRing obeys 32-byte multiple (320B)");
+_Static_assert(sizeof(SceneImageRing) == 416, "SceneImageRing obeys 32-byte multiple (416B)");
 
 SceneImageRing SceneImageRing_2(u32 width, u32 height);
 #define SceneImageRing(...) CONSTRUCTOR_DISPATCH(SceneImageRing, __VA_ARGS__)
@@ -85,6 +85,7 @@ typedef struct MeldView {
 _Static_assert(sizeof(MeldView) % 32 == 0, "MeldView obeys 32-byte floor");
 
 const GraphicsImage *SceneImage_image(const SceneImage *self);
+const Image *SceneImage_asImage(const SceneImage *self);
 u64 SceneImage_version(const SceneImage *self);
 
 MeldView MeldView_2(u32 width, u32 height);

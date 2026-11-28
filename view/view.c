@@ -2,6 +2,7 @@
 
 #include "vex.h"
 #include "meld.h"
+#include <string.h>
 
 ;;DEFINITION
 /**
@@ -31,20 +32,25 @@
  */
 MeldFence MeldFence_0()
 {
-    MeldFence f = { 0 };
+    MeldFence f;
+    memset(&f, 0, sizeof(MeldFence));
     return f;
 }
 
 ;;CONSTRUCTOR
-SceneImageRing SceneImageRing_2(u32 width, u32 height) {
-    SceneImageRing ring = { 0 };
+/**
+ * Constructs a triple-buffered SceneImageRing carrying metadata-only
+ * RGBA16F GraphicsImage descriptors sized to width x height.
+ * @param width  scene image width in pixels
+ * @param height scene image height in pixels
+ * @return initialized SceneImageRing
+ */
+SceneImageRing SceneImageRing_2(u32 width, u32 height)
+{
+    SceneImageRing ring;
+    memset(&ring, 0, sizeof(SceneImageRing));
     for (u32 i = 0u; i < SCENE_IMAGE_RING_SLOTS; i++) {
-        ring.slots[i].image = GraphicsImage();
-        ring.slots[i].image.width = width;
-        ring.slots[i].image.height = height;
-        ring.slots[i].image.strideBytes = width * PixelFormat_bytesPerPixel(PIXEL_FORMAT_RGBA16_FLOAT);
-        ring.slots[i].image.format = PIXEL_FORMAT_RGBA16_FLOAT;
-        ring.slots[i].image.flags = GRAPHICS_IMAGE_NONE;
+        ring.slots[i].image = GraphicsImage(width, height, PIXEL_FORMAT_RGBA16_FLOAT);
         ring.slots[i].ready = MeldFence();
         ring.slots[i].version = 0u;
         ring.slots[i].refCount = 0u;
@@ -58,8 +64,31 @@ SceneImageRing SceneImageRing_2(u32 width, u32 height) {
 }
 
 ;;GETTER
-const GraphicsImage *SceneImage_image(const SceneImage *self) {
-    return self ? &(*self).image : nullptr;
+/**
+ * Returns the borrowed GraphicsImage stored in this SceneImage slot.
+ * @param self target SceneImage slot
+ * @return borrowed const GraphicsImage pointer, or nullptr
+ */
+const GraphicsImage *SceneImage_image(const SceneImage *self)
+{
+    if (!self)
+        return nullptr;
+
+    return &(*self).image;
+}
+
+;;GETTER
+/**
+ * Returns the universal Image consumer view of this SceneImage slot.
+ * @param self target SceneImage slot
+ * @return borrowed const Image pointer, or nullptr
+ */
+const Image *SceneImage_asImage(const SceneImage *self)
+{
+    if (!self)
+        return nullptr;
+
+    return GraphicsImage_imageConst(&(*self).image);
 }
 ;;GETTER
 u64 SceneImage_version(const SceneImage *self) {
@@ -189,8 +218,18 @@ fn SceneImageRing_release(SceneImageRing *self, const SceneImage *acquired) {
     }
 }
 
-MeldView MeldView_2(u32 width, u32 height) {
-    MeldView view = { 0 };
+;;CONSTRUCTOR
+/**
+ * Constructs a MeldView with default Camera, FloatingOrigin, PostChain, and
+ * triple-buffered SceneImageRing.
+ * @param width  viewport width in pixels
+ * @param height viewport height in pixels
+ * @return initialized MeldView
+ */
+MeldView MeldView_2(u32 width, u32 height)
+{
+    MeldView view;
+    memset(&view, 0, sizeof(MeldView));
     view.width = width;
     view.height = height;
     f32 aspect = (height > 0u) ? ((f32) width / (f32) height) : 1.0f;
