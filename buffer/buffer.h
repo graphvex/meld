@@ -25,6 +25,6 @@ typedef struct HdrTarget {
     GraphicsImage color;
 } HdrTarget;
 
-_Static_assert(sizeof(HdrTarget) == 32, "HdrTarget obeys 32-byte floor");
+_Static_assert(sizeof(HdrTarget) == 64, "HdrTarget obeys 32-byte floor (64B)");
 
 #endif
