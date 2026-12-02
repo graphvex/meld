@@ -168,30 +168,73 @@ static SceneImage *SceneImageRing_slotPtr(SceneImageRing *self, u32 idx) {
     return (self && idx < SCENE_IMAGE_RING_SLOTS) ? &(*self).slots[idx] : nullptr;
 }
 
-u64 SceneImageRing_publishNext(SceneImageRing *self) {
+;;SETTER
+fn SceneImage_setImage(SceneImage *self, GraphicsImage image)
+{
+    if (!self)
+        return;
+
+    (*self).image = image;
+}
+
+;;GETTER
+SceneImage *SceneImageRing_slot(SceneImageRing *self, u32 idx)
+{
+    if (!self || idx >= SCENE_IMAGE_RING_SLOTS)
+        return nullptr;
+
+    return &(*self).slots[idx];
+}
+
+;;GETTER
+static const SceneImage *SceneImageRing_slotConst(const SceneImageRing *self, u32 idx)
+{
+    if (!self || idx >= SCENE_IMAGE_RING_SLOTS)
+        return nullptr;
+
+    return &(*self).slots[idx];
+}
+
+u32 SceneImageRing_selectWriteSlot(const SceneImageRing *self)
+{
     if (!self)
         return 0u;
+
     u32 candidate = SceneImageRing_writeSlot(self);
     bool hasPub = SceneImageRing_hasPublished(self);
     u32 newest = SceneImageRing_newestSlot(self);
     for (u32 i = 0u; i < SCENE_IMAGE_RING_SLOTS; i++) {
         u32 idx = (candidate + i) % SCENE_IMAGE_RING_SLOTS;
-        SceneImage *slot = SceneImageRing_slotPtr(self, idx);
-        if (SceneImage_refCount(slot) == 0u && (!hasPub || idx != newest)) {
-            candidate = idx;
-            break;
-        }
+        const SceneImage *slot = SceneImageRing_slotConst(self, idx);
+        if (SceneImage_refCount(slot) == 0u && (!hasPub || idx != newest))
+            return idx;
     }
+    return candidate % SCENE_IMAGE_RING_SLOTS;
+}
+
+u64 SceneImageRing_publishSlot(SceneImageRing *self, u32 slotIdx)
+{
+    if (!self || slotIdx >= SCENE_IMAGE_RING_SLOTS)
+        return 0u;
+
     u64 ver = SceneImageRing_nextVersion(self);
     SceneImageRing_setNextVersion(self, ver + 1u);
-    SceneImage *target = SceneImageRing_slotPtr(self, candidate);
+    SceneImage *target = SceneImageRing_slotPtr(self, slotIdx);
     SceneImage_setVersion(target, ver);
     SceneImage_setCompleted(target, true);
     MeldFence_setSignaled(SceneImage_readyPtr(target), true);
-    SceneImageRing_setNewestSlot(self, candidate);
-    SceneImageRing_setWriteSlot(self, (candidate + 1u) % SCENE_IMAGE_RING_SLOTS);
+    SceneImageRing_setNewestSlot(self, slotIdx);
+    SceneImageRing_setWriteSlot(self, (slotIdx + 1u) % SCENE_IMAGE_RING_SLOTS);
     SceneImageRing_setHasPublished(self, true);
     return ver;
+}
+
+u64 SceneImageRing_publishNext(SceneImageRing *self) {
+    if (!self)
+        return 0u;
+
+    u32 candidate = SceneImageRing_selectWriteSlot(self);
+    return SceneImageRing_publishSlot(self, candidate);
 }
 
 const SceneImage *SceneImageRing_acquireNewest(SceneImageRing *self) {

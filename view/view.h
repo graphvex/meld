@@ -59,7 +59,11 @@ _Static_assert(sizeof(SceneImageRing) == 416, "SceneImageRing obeys 32-byte mult
 SceneImageRing SceneImageRing_2(u32 width, u32 height);
 #define SceneImageRing(...) CONSTRUCTOR_DISPATCH(SceneImageRing, __VA_ARGS__)
 
-/** Producer (meld): publish the next completed frame and advance version. */
+/** Producer (meld): select free write slot, bind slot image, and publish completed frame. */
+u32 SceneImageRing_selectWriteSlot(const SceneImageRing *self);
+SceneImage *SceneImageRing_slot(SceneImageRing *self, u32 idx);
+fn SceneImage_setImage(SceneImage *self, GraphicsImage image);
+u64 SceneImageRing_publishSlot(SceneImageRing *self, u32 slotIdx);
 u64 SceneImageRing_publishNext(SceneImageRing *self);
 
 /**
