@@ -30,6 +30,7 @@ bool MeldSceneLane_flush(MeldSceneLane *lane, u32 timeoutMs);
 
 /** Scene refresh-rate Timer and owned Clock controls */
 fn MeldSceneLane_setRefreshRate(MeldSceneLane *lane, d64 rateHz);
+fn MeldSceneLane_setUncapped(MeldSceneLane *lane, bool uncapped);
 fn MeldSceneLane_setTickCallback(MeldSceneLane *lane, MeldSceneTickFn onTick, any userdata);
 bool MeldSceneLane_startTimer(MeldSceneLane *lane);
 fn MeldSceneLane_stopTimer(MeldSceneLane *lane);

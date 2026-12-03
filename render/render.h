@@ -46,17 +46,31 @@ typedef struct MeldView MeldView;
 typedef struct SceneImage SceneImage;
 typedef struct ImagePool ImagePool;
 
+;;CLASSNAME("MeldRenderPipeline")
+
+/**
+ * Hardware rasterization pipeline mode for MeldSceneGpu.
+ *
+ * MELD_PIPELINE_CLUSTERED_FORWARD  - Cluster Cull to Hardware Raster + Clustered Fragment Shading
+ * MELD_PIPELINE_CLUSTERED_DEFERRED - Cluster Cull to Hardware Z-Prepass + G-Buffer to Screen-Space Clustered Shade
+ */
+typedef enum MeldRenderPipeline {
+    MELD_PIPELINE_CLUSTERED_FORWARD  = 0,
+    MELD_PIPELINE_CLUSTERED_DEFERRED = 1
+} MeldRenderPipeline;
+
 ;;CLASSNAME("MeldSceneParams")
 
 /**
- * Per-frame 3D camera and scene animation parameters passed to MeldSceneGpu.
+ * Per-frame 3D camera, pipeline, and scene animation parameters passed to MeldSceneGpu.
  *
- * f32 yawDeg       - orbit camera azimuth in degrees
- * f32 pitchDeg     - orbit camera elevation in degrees
- * f32 distance     - orbit camera radial distance from origin
- * f32 spinAngleRad - animated object rotation angle in radians
- * f32 fovRad       - vertical field of view in radians (0 defaults to 60 deg)
- * bool wireframe   - true for wireframe-only mode, false for shaded + edge mode
+ * f32 yawDeg                  - orbit camera azimuth in degrees
+ * f32 pitchDeg                - orbit camera elevation in degrees
+ * f32 distance                - orbit camera radial distance from origin
+ * f32 spinAngleRad            - animated object rotation angle in radians
+ * f32 fovRad                  - vertical field of view in radians (0 defaults to 60 deg)
+ * bool wireframe              - true for hardware wireframe fill mode
+ * MeldRenderPipeline pipeline - Clustered Forward or Clustered Deferred pipeline
  */
 typedef struct MeldSceneParams {
     f32 yawDeg;
@@ -65,11 +79,15 @@ typedef struct MeldSceneParams {
     f32 spinAngleRad;
     f32 fovRad;
     bool wireframe;
+    MeldRenderPipeline pipeline;
 } MeldSceneParams;
 
 MeldSceneParams MeldSceneParams_0();
 MeldSceneParams MeldSceneParams_6(f32 yawDeg, f32 pitchDeg, f32 distance,
                                   f32 spinAngleRad, f32 fovRad, bool wireframe);
+MeldSceneParams MeldSceneParams_7(f32 yawDeg, f32 pitchDeg, f32 distance,
+                                  f32 spinAngleRad, f32 fovRad, bool wireframe,
+                                  MeldRenderPipeline pipeline);
 #define MeldSceneParams(...) CONSTRUCTOR_DISPATCH(MeldSceneParams, __VA_ARGS__)
 
 ;;CLASSNAME("MeldSceneGpu")

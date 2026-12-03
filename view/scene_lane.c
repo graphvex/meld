@@ -246,6 +246,14 @@ fn MeldSceneLane_setRefreshRate(MeldSceneLane *lane, d64 rateHz)
     Timer_setRateHz(sceneLaneTimerRaw(lane), rateHz);
 }
 
+fn MeldSceneLane_setUncapped(MeldSceneLane *lane, bool uncapped)
+{
+    if (!lane)
+        return;
+
+    Timer_setUncapped(sceneLaneTimerRaw(lane), uncapped);
+}
+
 fn MeldSceneLane_setTickCallback(MeldSceneLane *lane, MeldSceneTickFn onTick, any userdata)
 {
     if (!lane)
