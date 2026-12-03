@@ -15,31 +15,31 @@
 
 ;;CLASSNAME("MeldSceneLane")
 
-typedef struct MeldSceneLane MeldSceneLane;
-typedef bool (*MeldSceneTickFn)(MeldSceneLane *lane, d64 dtSeconds, u64 tickIndex, any userdata);
+CLASS(MeldSceneLane);
+typedef bool (*MeldSceneTickFn)(MeldSceneLane lane, d64 dtSeconds, u64 tickIndex, any userdata);
 
-MeldSceneLane *MeldSceneLane_2(Graphics *g, MeldView *view);
-MeldSceneLane *MeldSceneLane_3(Graphics *g, MeldView *view, string sceneName);
+MeldSceneLane MeldSceneLane_2(Graphics g, MeldView *view);
+MeldSceneLane MeldSceneLane_3(Graphics g, MeldView *view, string sceneName);
 #define MeldSceneLane(...) CONSTRUCTOR_DISPATCH(MeldSceneLane, __VA_ARGS__)
 fn MeldSceneLane_destroy(MeldSceneLane *lane);
 
-bool MeldSceneLane_submit(MeldSceneLane *lane, VThreadTaskFn renderFn, any userdata);
-bool MeldSceneLane_waitProducer(MeldSceneLane *lane, vthread producer, u64 fenceValue);
-u64 MeldSceneLane_publishAndSignal(MeldSceneLane *lane);
-bool MeldSceneLane_flush(MeldSceneLane *lane, u32 timeoutMs);
+bool MeldSceneLane_submit(MeldSceneLane lane, VThreadTaskFn renderFn, any userdata);
+bool MeldSceneLane_waitProducer(MeldSceneLane lane, vthread producer, u64 fenceValue);
+u64 MeldSceneLane_publishAndSignal(MeldSceneLane lane);
+bool MeldSceneLane_flush(MeldSceneLane lane, u32 timeoutMs);
 
 /** Scene refresh-rate Timer and owned Clock controls */
-fn MeldSceneLane_setRefreshRate(MeldSceneLane *lane, d64 rateHz);
-fn MeldSceneLane_setUncapped(MeldSceneLane *lane, bool uncapped);
-fn MeldSceneLane_setTickCallback(MeldSceneLane *lane, MeldSceneTickFn onTick, any userdata);
-bool MeldSceneLane_startTimer(MeldSceneLane *lane);
-fn MeldSceneLane_stopTimer(MeldSceneLane *lane);
-fn MeldSceneLane_wakeTimer(MeldSceneLane *lane);
-Timer *MeldSceneLane_timer(MeldSceneLane *lane);
-Clock *MeldSceneLane_clock(MeldSceneLane *lane);
+fn MeldSceneLane_setRefreshRate(MeldSceneLane lane, d64 rateHz);
+fn MeldSceneLane_setUncapped(MeldSceneLane lane, bool uncapped);
+fn MeldSceneLane_setTickCallback(MeldSceneLane lane, MeldSceneTickFn onTick, any userdata);
+bool MeldSceneLane_startTimer(MeldSceneLane lane);
+fn MeldSceneLane_stopTimer(MeldSceneLane lane);
+fn MeldSceneLane_wakeTimer(MeldSceneLane lane);
+Timer MeldSceneLane_timer(MeldSceneLane lane);
+Clock *MeldSceneLane_clock(MeldSceneLane lane);
 
-MeldView *MeldSceneLane_view(const MeldSceneLane *lane);
-vthread MeldSceneLane_vthread(const MeldSceneLane *lane);
-u64 MeldSceneLane_fenceValue(const MeldSceneLane *lane);
+MeldView *MeldSceneLane_view(MeldSceneLane lane);
+vthread MeldSceneLane_vthread(MeldSceneLane lane);
+u64 MeldSceneLane_fenceValue(MeldSceneLane lane);
 
 #endif

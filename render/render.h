@@ -10,6 +10,7 @@
  */
 
 #include "vex.h"
+#include "vio/vio.h"
 
 #define POST_CHAIN_MAX_STEPS 8u
 
@@ -44,7 +45,6 @@ bool PostChain_hasFilter(const PostChain *self, PostFilterKind kind);
 
 typedef struct MeldView MeldView;
 typedef struct SceneImage SceneImage;
-typedef struct ImagePool ImagePool;
 
 ;;CLASSNAME("MeldRenderPipeline")
 
@@ -92,7 +92,7 @@ MeldSceneParams MeldSceneParams_7(f32 yawDeg, f32 pitchDeg, f32 distance,
 
 ;;CLASSNAME("MeldSceneGpu")
 
-typedef struct MeldSceneGpu MeldSceneGpu;
+CLASS(MeldSceneGpu);
 
 /**
  * Allocates a GPU 3D scene renderer owning an isolated ImagePool, ImageArena,
@@ -101,15 +101,15 @@ typedef struct MeldSceneGpu MeldSceneGpu;
  * @param view   borrowed MeldView owning the 3-slot SceneImageRing
  * @param width  fixed render width in pixels
  * @param height fixed render height in pixels
- * @return allocated MeldSceneGpu from Meld_arena(), or nullptr on failure
+ * @return allocated MeldSceneGpu from Meld_arena(), or empty handle on failure
  */
-MeldSceneGpu *MeldSceneGpu_3(MeldView *view, u32 width, u32 height);
+MeldSceneGpu MeldSceneGpu_3(MeldView *view, u32 width, u32 height);
 #define MeldSceneGpu(...) CONSTRUCTOR_DISPATCH(MeldSceneGpu, __VA_ARGS__)
 
 /**
  * Releases all 3 ring textures, dedicated Graphics context, ImageArena,
  * ImagePool, and frees MeldSceneGpu back to Meld_arena().
- * @param gpu target MeldSceneGpu (nullable)
+ * @param gpu target MeldSceneGpu handle pointer (nullable)
  */
 fn MeldSceneGpu_destroy(MeldSceneGpu *gpu);
 
@@ -117,12 +117,12 @@ fn MeldSceneGpu_destroy(MeldSceneGpu *gpu);
  * Returns the isolated ScenePool backing the 3 SceneImageRing slots so
  * consumers can attach it once via Graphics_attachPool for zero-copy sampling.
  * @param gpu target MeldSceneGpu
- * @return borrowed const ImagePool pointer, or nullptr
+ * @return borrowed ImagePool handle
  */
-const ImagePool *MeldSceneGpu_pool(const MeldSceneGpu *gpu);
+ImagePool MeldSceneGpu_pool(MeldSceneGpu gpu);
 
-u32 MeldSceneGpu_width(const MeldSceneGpu *gpu);
-u32 MeldSceneGpu_height(const MeldSceneGpu *gpu);
+u32 MeldSceneGpu_width(MeldSceneGpu gpu);
+u32 MeldSceneGpu_height(MeldSceneGpu gpu);
 
 /**
  * Renders one 3D frame on the dedicated GPU queue into the next free
@@ -131,20 +131,20 @@ u32 MeldSceneGpu_height(const MeldSceneGpu *gpu);
  * @param params scene orbit, spin, and wireframe parameters
  * @return published monotonic version (> 0 on success, 0 on failure)
  */
-u64 MeldSceneGpu_render(MeldSceneGpu *gpu, const MeldSceneParams *params);
+u64 MeldSceneGpu_render(MeldSceneGpu gpu, const MeldSceneParams *params);
 
 /**
  * Thread-safe non-blocking consumer acquisition of the newest published slot.
  * @param gpu target MeldSceneGpu
  * @return pinned const SceneImage pointer, or nullptr if none published yet
  */
-const SceneImage *MeldSceneGpu_acquireNewest(MeldSceneGpu *gpu);
+const SceneImage *MeldSceneGpu_acquireNewest(MeldSceneGpu gpu);
 
 /**
  * Thread-safe release of a previously acquired SceneImage slot.
  * @param gpu      target MeldSceneGpu
  * @param acquired pinned slot returned by MeldSceneGpu_acquireNewest
  */
-fn MeldSceneGpu_release(MeldSceneGpu *gpu, const SceneImage *acquired);
+fn MeldSceneGpu_release(MeldSceneGpu gpu, const SceneImage *acquired);
 
 #endif

@@ -13,9 +13,9 @@ typedef ImagePool ScenePool;
 typedef ImageArena SceneArena;
 
 MemoryArena *Meld_arena();
-ScenePool *Meld_scenePool();
-SceneArena *Meld_sceneArena();
-bool Meld_bindGraphics(Graphics *g);
+ScenePool Meld_scenePool();
+SceneArena Meld_sceneArena();
+bool Meld_bindGraphics(Graphics g);
 fn Meld_arenaShutdown();
 
 #endif

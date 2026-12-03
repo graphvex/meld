@@ -1,3 +1,4 @@
+#include "type/re_type.h"
 #include "vex.h"
 #include "view/scene_lane_internal.h"
 #include "nio/meld_memory.h"
@@ -50,93 +51,118 @@
  */
 
 ;;GETTER
-static MeldView *sceneLaneViewRaw(const MeldSceneLane *lane)
+private MeldView *sceneLaneViewRaw(MeldSceneLane lane)
 {
-    if (!lane)
+    MeldSceneLaneData *x = lane.pointer;
+
+    if (!x || x == FREED)
         return nullptr;
 
-    return (*lane).view;
+    return (*x).view;
 }
 
 ;;SETTER
-static fn sceneLaneSetView(MeldSceneLane *lane, MeldView *view)
+private fn sceneLaneSetView(MeldSceneLane lane, MeldView *view)
 {
-    if (!lane)
+    MeldSceneLaneData *x = lane.pointer;
+
+    if (!x || x == FREED)
         return;
 
-    (*lane).view = view;
+    (*x).view = view;
 }
 
 ;;GETTER
-static vthread sceneLaneWorkerRaw(const MeldSceneLane *lane)
+private vthread sceneLaneWorkerRaw(MeldSceneLane lane)
 {
-    if (!lane)
-        return nullptr;
+    MeldSceneLaneData *x = lane.pointer;
 
-    return (*lane).worker;
+    if (!x || x == FREED) {
+        vthread empty;
+        empty.id = 0u;
+        empty.pointer = nullptr;
+        return empty;
+    }
+
+    return (*x).worker;
 }
 
 ;;SETTER
-static fn sceneLaneSetWorker(MeldSceneLane *lane, vthread vt)
+private fn sceneLaneSetWorker(MeldSceneLane lane, vthread vt)
 {
-    if (!lane)
+    MeldSceneLaneData *x = lane.pointer;
+
+    if (!x || x == FREED)
         return;
 
-    (*lane).worker = vt;
+    (*x).worker = vt;
 }
 
 ;;GETTER
-static Timer *sceneLaneTimerRaw(const MeldSceneLane *lane)
+private Timer sceneLaneTimerRaw(MeldSceneLane lane)
 {
-    if (!lane)
-        return nullptr;
+    MeldSceneLaneData *x = lane.pointer;
 
-    return (*lane).timer;
+    if (!x || x == FREED)
+        return Timer_zero();
+
+    return (*x).timer;
 }
 
 ;;SETTER
-static fn sceneLaneSetTimer(MeldSceneLane *lane, Timer *t)
+private fn sceneLaneSetTimer(MeldSceneLane lane, Timer t)
 {
-    if (!lane)
+    MeldSceneLaneData *x = lane.pointer;
+
+    if (!x || x == FREED)
         return;
 
-    (*lane).timer = t;
+    (*x).timer = t;
 }
 
 ;;GETTER
-static MeldSceneTickFn sceneLaneOnTickRaw(const MeldSceneLane *lane)
+private MeldSceneTickFn sceneLaneOnTickRaw(MeldSceneLane lane)
 {
-    if (!lane)
+    MeldSceneLaneData *x = lane.pointer;
+
+    if (!x || x == FREED)
         return nullptr;
 
-    return (*lane).onTick;
+    return (*x).onTick;
 }
 
 ;;GETTER
-static any sceneLaneTickUdRaw(const MeldSceneLane *lane)
+private any sceneLaneTickUdRaw(MeldSceneLane lane)
 {
-    if (!lane)
+    MeldSceneLaneData *x = lane.pointer;
+
+    if (!x || x == FREED)
         return nullptr;
 
-    return (*lane).tickUserdata;
+    return (*x).tickUserdata;
 }
 
 ;;SETTER
-static fn sceneLaneSetTickFields(MeldSceneLane *lane, MeldSceneTickFn cb, any ud)
+private fn sceneLaneSetTickFields(MeldSceneLane lane, MeldSceneTickFn cb, any ud)
 {
-    if (!lane)
+    MeldSceneLaneData *x = lane.pointer;
+
+    if (!x || x == FREED)
         return;
 
-    (*lane).onTick = cb;
-    (*lane).tickUserdata = ud;
+    (*x).onTick = cb;
+    (*x).tickUserdata = ud;
 }
 
-static bool sceneLaneTimerTick(Timer *timer, d64 dtSeconds, u64 tickIndex, any userdata)
+private bool sceneLaneTimerTick(Timer timer, d64 dtSeconds, u64 tickIndex, any userdata)
 {
     (discard) timer;
-    MeldSceneLane *lane = (MeldSceneLane*) userdata;
-    if (!lane)
+    if (!userdata)
         return false;
+
+    MeldSceneLane lane;
+    lane.id = TYPE_BYTE_ARRAY;
+    lane.pointer = (MeldSceneLaneData*) userdata;
 
     MeldSceneTickFn cb = sceneLaneOnTickRaw(lane);
     if (!cb)
@@ -146,29 +172,37 @@ static bool sceneLaneTimerTick(Timer *timer, d64 dtSeconds, u64 tickIndex, any u
 }
 
 ;;CONSTRUCTOR
-MeldSceneLane *MeldSceneLane_3(Graphics *g, MeldView *view, string sceneName)
+MeldSceneLane MeldSceneLane_3(Graphics g, MeldView *view, string sceneName)
 {
+    MeldSceneLane empty;
+    empty.id = 0u;
+    empty.pointer = nullptr;
+
     if (!view)
-        return nullptr;
+        return empty;
 
-    MeldSceneLane *lane = (MeldSceneLane*) MemoryArena_alloc(
-        Meld_arena(), 0u, sizeof(MeldSceneLane));
-    if (!lane)
-        return nullptr;
+    MeldSceneLaneData *data = (MeldSceneLaneData*) MemoryArena_alloc(
+        Meld_arena(), TYPE_BYTE_ARRAY, sizeof(MeldSceneLaneData));
+    if (!data)
+        return empty;
 
-    memset(lane, 0, sizeof(MeldSceneLane));
+    memset(data, 0, sizeof(MeldSceneLaneData));
+    MeldSceneLane lane;
+    lane.id = TYPE_BYTE_ARRAY;
+    lane.pointer = data;
+
     string label = (sceneName && sceneName[0] != '\0') ? sceneName : "meld.scene";
     vthread vt = vthread(g, VTHREAD_ROLE_MELD, label);
-    if (!vt) {
-        MemoryArena_free(Meld_arena(), lane);
-        return nullptr;
+    if (!vt.pointer || vt.pointer == FREED) {
+        Object_free(lane);
+        return empty;
     }
 
-    Timer *t = Timer(60.0, sceneLaneTimerTick, lane);
-    if (!t) {
-        vthread_destroy(vt);
-        MemoryArena_free(Meld_arena(), lane);
-        return nullptr;
+    Timer t = Timer(60.0, sceneLaneTimerTick, data);
+    if (!t.pointer || t.pointer == FREED) {
+        vthread_destroy(&vt);
+        Object_free(lane);
+        return empty;
     }
 
     sceneLaneSetView(lane, view);
@@ -178,7 +212,7 @@ MeldSceneLane *MeldSceneLane_3(Graphics *g, MeldView *view, string sceneName)
 }
 
 ;;CONSTRUCTOR
-MeldSceneLane *MeldSceneLane_2(Graphics *g, MeldView *view)
+MeldSceneLane MeldSceneLane_2(Graphics g, MeldView *view)
 {
     return MeldSceneLane_3(g, view, "meld.scene");
 }
@@ -189,38 +223,45 @@ fn MeldSceneLane_destroy(MeldSceneLane *lane)
     if (!lane)
         return;
 
-    Timer *t = sceneLaneTimerRaw(lane);
-    sceneLaneSetTimer(lane, nullptr);
-    if (t)
-        Timer_destroy(t);
+    MeldSceneLane handle = *lane;
+    if (!handle.pointer || handle.pointer == FREED)
+        return;
 
-    vthread vt = sceneLaneWorkerRaw(lane);
-    sceneLaneSetWorker(lane, nullptr);
-    if (vt)
-        vthread_destroy(vt);
+    Timer t = sceneLaneTimerRaw(handle);
+    sceneLaneSetTimer(handle, Timer_zero());
+    if (t.pointer && t.pointer != FREED)
+        (discard) Timer_destroy(t);
 
-    MemoryArena_free(Meld_arena(), lane);
+    vthread vt = sceneLaneWorkerRaw(handle);
+    vthread emptyVt;
+    emptyVt.id = 0u;
+    emptyVt.pointer = nullptr;
+    sceneLaneSetWorker(handle, emptyVt);
+    if (vt.pointer && vt.pointer != FREED)
+        vthread_destroy(&vt);
+
+    Object_free(*lane);
 }
 
-bool MeldSceneLane_submit(MeldSceneLane *lane, VThreadTaskFn renderFn, any userdata)
+bool MeldSceneLane_submit(MeldSceneLane lane, VThreadTaskFn renderFn, any userdata)
 {
-    if (!lane)
+    if (!lane.pointer || lane.pointer == FREED)
         return false;
 
     return vthread_submit(sceneLaneWorkerRaw(lane), renderFn, userdata);
 }
 
-bool MeldSceneLane_waitProducer(MeldSceneLane *lane, vthread producer, u64 fenceValue)
+bool MeldSceneLane_waitProducer(MeldSceneLane lane, vthread producer, u64 fenceValue)
 {
-    if (!lane)
+    if (!lane.pointer || lane.pointer == FREED)
         return false;
 
     return vthread_wait(sceneLaneWorkerRaw(lane), producer, fenceValue);
 }
 
-u64 MeldSceneLane_publishAndSignal(MeldSceneLane *lane)
+u64 MeldSceneLane_publishAndSignal(MeldSceneLane lane)
 {
-    if (!lane)
+    if (!lane.pointer || lane.pointer == FREED)
         return 0u;
 
     MeldView *view = sceneLaneViewRaw(lane);
@@ -230,33 +271,33 @@ u64 MeldSceneLane_publishAndSignal(MeldSceneLane *lane)
     return vthread_signal(sceneLaneWorkerRaw(lane));
 }
 
-bool MeldSceneLane_flush(MeldSceneLane *lane, u32 timeoutMs)
+bool MeldSceneLane_flush(MeldSceneLane lane, u32 timeoutMs)
 {
-    if (!lane)
+    if (!lane.pointer || lane.pointer == FREED)
         return false;
 
     return vthread_flush(sceneLaneWorkerRaw(lane), timeoutMs);
 }
 
-fn MeldSceneLane_setRefreshRate(MeldSceneLane *lane, d64 rateHz)
+fn MeldSceneLane_setRefreshRate(MeldSceneLane lane, d64 rateHz)
 {
-    if (!lane)
+    if (!lane.pointer || lane.pointer == FREED)
         return;
 
     Timer_setRateHz(sceneLaneTimerRaw(lane), rateHz);
 }
 
-fn MeldSceneLane_setUncapped(MeldSceneLane *lane, bool uncapped)
+fn MeldSceneLane_setUncapped(MeldSceneLane lane, bool uncapped)
 {
-    if (!lane)
+    if (!lane.pointer || lane.pointer == FREED)
         return;
 
     Timer_setUncapped(sceneLaneTimerRaw(lane), uncapped);
 }
 
-fn MeldSceneLane_setTickCallback(MeldSceneLane *lane, MeldSceneTickFn onTick, any userdata)
+fn MeldSceneLane_setTickCallback(MeldSceneLane lane, MeldSceneTickFn onTick, any userdata)
 {
-    if (!lane)
+    if (!lane.pointer || lane.pointer == FREED)
         return;
 
     sceneLaneSetTickFields(lane, onTick, userdata);
@@ -264,62 +305,66 @@ fn MeldSceneLane_setTickCallback(MeldSceneLane *lane, MeldSceneTickFn onTick, an
         Timer_wake(sceneLaneTimerRaw(lane));
 }
 
-bool MeldSceneLane_startTimer(MeldSceneLane *lane)
+bool MeldSceneLane_startTimer(MeldSceneLane lane)
 {
-    if (!lane)
+    if (!lane.pointer || lane.pointer == FREED)
         return false;
 
     return Timer_start(sceneLaneTimerRaw(lane));
 }
 
-fn MeldSceneLane_stopTimer(MeldSceneLane *lane)
+fn MeldSceneLane_stopTimer(MeldSceneLane lane)
 {
-    if (!lane)
+    if (!lane.pointer || lane.pointer == FREED)
         return;
 
     Timer_stop(sceneLaneTimerRaw(lane));
 }
 
-fn MeldSceneLane_wakeTimer(MeldSceneLane *lane)
+fn MeldSceneLane_wakeTimer(MeldSceneLane lane)
 {
-    if (!lane)
+    if (!lane.pointer || lane.pointer == FREED)
         return;
 
     Timer_wake(sceneLaneTimerRaw(lane));
 }
 
-Timer *MeldSceneLane_timer(MeldSceneLane *lane)
+Timer MeldSceneLane_timer(MeldSceneLane lane)
 {
     return sceneLaneTimerRaw(lane);
 }
 
-Clock *MeldSceneLane_clock(MeldSceneLane *lane)
+Clock *MeldSceneLane_clock(MeldSceneLane lane)
 {
     return Timer_clock(sceneLaneTimerRaw(lane));
 }
 
 ;;GETTER
-MeldView *MeldSceneLane_view(const MeldSceneLane *lane)
+MeldView *MeldSceneLane_view(MeldSceneLane lane)
 {
-    if (!lane)
+    if (!lane.pointer || lane.pointer == FREED)
         return nullptr;
 
     return sceneLaneViewRaw(lane);
 }
 
 ;;GETTER
-vthread MeldSceneLane_vthread(const MeldSceneLane *lane)
+vthread MeldSceneLane_vthread(MeldSceneLane lane)
 {
-    if (!lane)
-        return nullptr;
+    if (!lane.pointer || lane.pointer == FREED) {
+        vthread empty;
+        empty.id = 0u;
+        empty.pointer = nullptr;
+        return empty;
+    }
 
     return sceneLaneWorkerRaw(lane);
 }
 
 ;;GETTER
-u64 MeldSceneLane_fenceValue(const MeldSceneLane *lane)
+u64 MeldSceneLane_fenceValue(MeldSceneLane lane)
 {
-    if (!lane)
+    if (!lane.pointer || lane.pointer == FREED)
         return 0u;
 
     return vthread_fenceValue(sceneLaneWorkerRaw(lane));

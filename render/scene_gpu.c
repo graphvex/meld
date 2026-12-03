@@ -1,3 +1,4 @@
+#include "type/re_type.h"
 #include "vex.h"
 #include "render/scene_gpu_internal.h"
 #include "nio/meld_memory.h"
@@ -157,16 +158,20 @@ static bool sceneParamsWireframeField(const MeldSceneParams *p)
 }
 
 ;;GETTER
-static MeldSceneGpu *slotCtxGpuField(const MeldSlotCompleteCtx *ctx)
+private MeldSceneGpu slotCtxGpuField(const MeldSlotCompleteCtx *ctx)
 {
+    MeldSceneGpu empty;
+    empty.id = 0u;
+    empty.pointer = nullptr;
+
     if (!ctx)
-        return nullptr;
+        return empty;
 
     return (*ctx).gpu;
 }
 
 ;;GETTER
-static u32 slotCtxIndexField(const MeldSlotCompleteCtx *ctx)
+private u32 slotCtxIndexField(const MeldSlotCompleteCtx *ctx)
 {
     if (!ctx)
         return 0u;
@@ -175,7 +180,7 @@ static u32 slotCtxIndexField(const MeldSlotCompleteCtx *ctx)
 }
 
 ;;SETTER
-static fn slotCtxSetFields(MeldSlotCompleteCtx *ctx, MeldSceneGpu *gpu, u32 slotIdx)
+private fn slotCtxSetFields(MeldSlotCompleteCtx *ctx, MeldSceneGpu gpu, u32 slotIdx)
 {
     if (!ctx)
         return;
@@ -185,373 +190,471 @@ static fn slotCtxSetFields(MeldSlotCompleteCtx *ctx, MeldSceneGpu *gpu, u32 slot
 }
 
 ;;GETTER
-static MeldView *sceneGpuViewField(const MeldSceneGpu *gpu)
+private MeldView *sceneGpuViewField(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return nullptr;
 
-    return (*gpu).view;
+    return (*x).view;
 }
 
 ;;GETTER
-static ImagePool *sceneGpuPoolMut(const MeldSceneGpu *gpu)
+private ImagePool sceneGpuPoolMut(MeldSceneGpu gpu)
 {
-    if (!gpu)
-        return nullptr;
+    MeldSceneGpuData *x = gpu.pointer;
 
-    return (*gpu).pool;
+    if (!x || x == FREED) {
+        ImagePool empty;
+        empty.id = 0u;
+        empty.pointer = nullptr;
+        return empty;
+    }
+
+    return (*x).pool;
 }
 
 ;;GETTER
-static ImageArena *sceneGpuArenaField(const MeldSceneGpu *gpu)
+private ImageArena sceneGpuArenaField(MeldSceneGpu gpu)
 {
-    if (!gpu)
-        return nullptr;
+    MeldSceneGpuData *x = gpu.pointer;
 
-    return (*gpu).arena;
+    if (!x || x == FREED) {
+        ImageArena empty;
+        empty.id = 0u;
+        empty.pointer = nullptr;
+        return empty;
+    }
+
+    return (*x).arena;
 }
 
 ;;GETTER
-static Graphics *sceneGpuGfxField(const MeldSceneGpu *gpu)
+private Graphics sceneGpuGfxField(MeldSceneGpu gpu)
 {
-    if (!gpu)
-        return nullptr;
+    MeldSceneGpuData *x = gpu.pointer;
 
-    return (*gpu).gfx;
+    if (!x || x == FREED) {
+        Graphics empty;
+        empty.id = 0u;
+        empty.pointer = nullptr;
+        return empty;
+    }
+
+    return (*x).gfx;
 }
 
 ;;GETTER
-static vthread sceneGpuLaneField(const MeldSceneGpu *gpu)
+private vthread sceneGpuLaneField(MeldSceneGpu gpu)
 {
-    if (!gpu)
-        return nullptr;
+    MeldSceneGpuData *x = gpu.pointer;
 
-    return (*gpu).gpuLane;
+    if (!x || x == FREED) {
+        vthread empty;
+        empty.id = 0u;
+        empty.pointer = nullptr;
+        return empty;
+    }
+
+    return (*x).gpuLane;
 }
 
 ;;GETTER
-static GraphicsCompute *sceneGpuSlotPassAt(const MeldSceneGpu *gpu, u32 idx)
+private GraphicsCompute sceneGpuSlotPassAt(MeldSceneGpu gpu, u32 idx)
 {
-    if (!gpu || idx >= SCENE_IMAGE_RING_SLOTS)
-        return nullptr;
+    MeldSceneGpuData *x = gpu.pointer;
 
-    return (*gpu).slotPass[idx];
+    if (!x || x == FREED || idx >= SCENE_IMAGE_RING_SLOTS) {
+        GraphicsCompute empty;
+        empty.id = 0u;
+        empty.pointer = nullptr;
+        return empty;
+    }
+
+    return (*x).slotPass[idx];
 }
 
 ;;SETTER
-static fn sceneGpuSetSlotPassAt(MeldSceneGpu *gpu, u32 idx, GraphicsCompute *gc)
+private fn sceneGpuSetSlotPassAt(MeldSceneGpu gpu, u32 idx, GraphicsCompute gc)
 {
-    if (!gpu || idx >= SCENE_IMAGE_RING_SLOTS)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED || idx >= SCENE_IMAGE_RING_SLOTS)
         return;
 
-    (*gpu).slotPass[idx] = gc;
+    (*x).slotPass[idx] = gc;
 }
 
 ;;GETTER
-static MeldSlotCompleteCtx *sceneGpuSlotCtxAt(MeldSceneGpu *gpu, u32 idx)
+private MeldSlotCompleteCtx *sceneGpuSlotCtxAt(MeldSceneGpu gpu, u32 idx)
 {
-    if (!gpu || idx >= SCENE_IMAGE_RING_SLOTS)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED || idx >= SCENE_IMAGE_RING_SLOTS)
         return nullptr;
 
-    return &(*gpu).slotCtx[idx];
+    return &(*x).slotCtx[idx];
 }
 
 ;;GETTER
-static vpointer sceneGpuUniformAddrAt(const MeldSceneGpu *gpu, u32 idx)
+private vpointer sceneGpuUniformAddrAt(MeldSceneGpu gpu, u32 idx)
 {
-    if (!gpu || idx >= SCENE_IMAGE_RING_SLOTS)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED || idx >= SCENE_IMAGE_RING_SLOTS)
         return 0u;
 
-    return (*gpu).uniformAddr[idx];
+    return (*x).uniformAddr[idx];
 }
 
 ;;SETTER
-static fn sceneGpuSetUniformAddrAt(MeldSceneGpu *gpu, u32 idx, vpointer addr)
+private fn sceneGpuSetUniformAddrAt(MeldSceneGpu gpu, u32 idx, vpointer addr)
 {
-    if (!gpu || idx >= SCENE_IMAGE_RING_SLOTS)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED || idx >= SCENE_IMAGE_RING_SLOTS)
         return;
 
-    (*gpu).uniformAddr[idx] = addr;
+    (*x).uniformAddr[idx] = addr;
 }
 
 ;;GETTER
-static bool sceneGpuSlotInFlightAt(const MeldSceneGpu *gpu, u32 idx)
+private bool sceneGpuSlotInFlightAt(MeldSceneGpu gpu, u32 idx)
 {
-    if (!gpu || idx >= SCENE_IMAGE_RING_SLOTS)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED || idx >= SCENE_IMAGE_RING_SLOTS)
         return false;
 
-    return (*gpu).slotInFlight[idx];
+    return (*x).slotInFlight[idx];
 }
 
 ;;SETTER
-static fn sceneGpuSetSlotInFlightAt(MeldSceneGpu *gpu, u32 idx, bool inFlight)
+private fn sceneGpuSetSlotInFlightAt(MeldSceneGpu gpu, u32 idx, bool inFlight)
 {
-    if (!gpu || idx >= SCENE_IMAGE_RING_SLOTS)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED || idx >= SCENE_IMAGE_RING_SLOTS)
         return;
 
-    (*gpu).slotInFlight[idx] = inFlight;
+    (*x).slotInFlight[idx] = inFlight;
 }
 
 ;;GETTER
-static u32 sceneGpuClusterShaderField(const MeldSceneGpu *gpu)
+private u32 sceneGpuClusterShaderField(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return 0u;
 
-    return (*gpu).clusterShaderId;
+    return (*x).clusterShaderId;
 }
 
 ;;GETTER
-static u32 sceneGpuForwardShaderField(const MeldSceneGpu *gpu)
+private u32 sceneGpuForwardShaderField(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return 0u;
 
-    return (*gpu).forwardShaderId;
+    return (*x).forwardShaderId;
 }
 
 ;;GETTER
-static u32 sceneGpuZPrepassShaderField(const MeldSceneGpu *gpu)
+private u32 sceneGpuZPrepassShaderField(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return 0u;
 
-    return (*gpu).zprepassShaderId;
+    return (*x).zprepassShaderId;
 }
 
 ;;GETTER
-static u32 sceneGpuGBufferShaderField(const MeldSceneGpu *gpu)
+private u32 sceneGpuGBufferShaderField(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return 0u;
 
-    return (*gpu).gbufferShaderId;
+    return (*x).gbufferShaderId;
 }
 
 ;;GETTER
-static u32 sceneGpuDeferredShaderField(const MeldSceneGpu *gpu)
+private u32 sceneGpuDeferredShaderField(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return 0u;
 
-    return (*gpu).deferredShaderId;
+    return (*x).deferredShaderId;
 }
 
 ;;GETTER
-static vpointer sceneGpuVertexAddrField(const MeldSceneGpu *gpu)
+private vpointer sceneGpuVertexAddrField(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return 0u;
 
-    return (*gpu).vertexAddr;
+    return (*x).vertexAddr;
 }
 
 ;;GETTER
-static vpointer sceneGpuIndexAddrField(const MeldSceneGpu *gpu)
+private vpointer sceneGpuIndexAddrField(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return 0u;
 
-    return (*gpu).indexAddr;
+    return (*x).indexAddr;
 }
 
 ;;GETTER
-static vpointer sceneGpuSceneDataAddrField(const MeldSceneGpu *gpu)
+private vpointer sceneGpuSceneDataAddrField(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return 0u;
 
-    return (*gpu).sceneDataAddr;
+    return (*x).sceneDataAddr;
 }
 
 ;;GETTER
-static vpointer sceneGpuGBufferAddrField(const MeldSceneGpu *gpu)
+private vpointer sceneGpuGBufferAddrField(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return 0u;
 
-    return (*gpu).gbufferAddr;
+    return (*x).gbufferAddr;
 }
 
 ;;GETTER
-static bytes sceneGpuClusterBytesField(const MeldSceneGpu *gpu)
+private bytes sceneGpuClusterBytesField(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return 0u;
 
-    return (*gpu).clusterBytes;
+    return (*x).clusterBytes;
 }
 
 ;;GETTER
-static bytes sceneGpuGBufferBytesField(const MeldSceneGpu *gpu)
+private bytes sceneGpuGBufferBytesField(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return 0u;
 
-    return (*gpu).gbufferBytes;
+    return (*x).gbufferBytes;
 }
 
 ;;GETTER
-static GraphicsImage *sceneGpuSceneDataImgMut(MeldSceneGpu *gpu)
+private GraphicsImage *sceneGpuSceneDataImgMut(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return nullptr;
 
-    return &(*gpu).sceneDataImg;
+    return &(*x).sceneDataImg;
 }
 
 ;;GETTER
-static u32 sceneGpuVertexCountField(const MeldSceneGpu *gpu)
+private u32 sceneGpuVertexCountField(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return 0u;
 
-    return (*gpu).vertexCount;
+    return (*x).vertexCount;
 }
 
 ;;GETTER
-static u32 sceneGpuIndexCountField(const MeldSceneGpu *gpu)
+private u32 sceneGpuIndexCountField(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return 0u;
 
-    return (*gpu).indexCount;
+    return (*x).indexCount;
 }
 
 ;;GETTER
-static u32 sceneGpuFrameCounterField(const MeldSceneGpu *gpu)
+private u32 sceneGpuFrameCounterField(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return 0u;
 
-    return (*gpu).frameCounter;
+    return (*x).frameCounter;
 }
 
 ;;SETTER
-static fn sceneGpuSetFrameCounterField(MeldSceneGpu *gpu, u32 counter)
+private fn sceneGpuSetFrameCounterField(MeldSceneGpu gpu, u32 counter)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return;
 
-    (*gpu).frameCounter = counter;
+    (*x).frameCounter = counter;
 }
 
 ;;GETTER
-static u64 sceneGpuLatestVerField(const MeldSceneGpu *gpu)
+private u64 sceneGpuLatestVerField(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return 0u;
 
-    return (*gpu).latestPublishedVersion;
+    return (*x).latestPublishedVersion;
 }
 
 ;;SETTER
-static fn sceneGpuSetLatestVerField(MeldSceneGpu *gpu, u64 ver)
+private fn sceneGpuSetLatestVerField(MeldSceneGpu gpu, u64 ver)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return;
 
-    (*gpu).latestPublishedVersion = ver;
+    (*x).latestPublishedVersion = ver;
 }
 
 ;;GETTER
-static SpinLock *sceneGpuRingLockPtr(MeldSceneGpu *gpu)
+private SpinLock *sceneGpuRingLockPtr(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return nullptr;
 
-    return &(*gpu).ringLock;
+    return &(*x).ringLock;
 }
 
 ;;SETTER
-static fn sceneGpuSetCore(MeldSceneGpu *gpu, MeldView *view, ImagePool *pool,
-                          ImageArena *arena, Graphics *gfx, vthread lane,
-                          u32 width, u32 height)
+private fn sceneGpuSetCore(MeldSceneGpu gpu, MeldView *view, ImagePool pool,
+                           ImageArena arena, Graphics gfx, vthread lane,
+                           u32 width, u32 height)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return;
 
-    (*gpu).view = view;
-    (*gpu).pool = pool;
-    (*gpu).arena = arena;
-    (*gpu).gfx = gfx;
-    (*gpu).gpuLane = lane;
-    (*gpu).width = width;
-    (*gpu).height = height;
-    (*gpu).frameCounter = 0u;
-    (*gpu).latestPublishedVersion = 0u;
+    (*x).view = view;
+    (*x).pool = pool;
+    (*x).arena = arena;
+    (*x).gfx = gfx;
+    (*x).gpuLane = lane;
+    (*x).width = width;
+    (*x).height = height;
+    (*x).frameCounter = 0u;
+    (*x).latestPublishedVersion = 0u;
     memset(sceneGpuRingLockPtr(gpu), 0, sizeof(SpinLock));
 }
 
 ;;SETTER
-static fn sceneGpuSetShaders(MeldSceneGpu *gpu, u32 clusterId, u32 forwardId,
-                             u32 zprepassId, u32 gbufferId, u32 deferredId)
+private fn sceneGpuSetShaders(MeldSceneGpu gpu, u32 clusterId, u32 forwardId,
+                              u32 zprepassId, u32 gbufferId, u32 deferredId)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return;
 
-    (*gpu).clusterShaderId = clusterId;
-    (*gpu).forwardShaderId = forwardId;
-    (*gpu).zprepassShaderId = zprepassId;
-    (*gpu).gbufferShaderId = gbufferId;
-    (*gpu).deferredShaderId = deferredId;
+    (*x).clusterShaderId = clusterId;
+    (*x).forwardShaderId = forwardId;
+    (*x).zprepassShaderId = zprepassId;
+    (*x).gbufferShaderId = gbufferId;
+    (*x).deferredShaderId = deferredId;
 }
 
 ;;SETTER
-static fn sceneGpuSetBuffers(MeldSceneGpu *gpu,
-                             vpointer vertexAddr, vpointer indexAddr,
-                             vpointer sceneDataAddr, vpointer gbufferAddr,
-                             bytes clusterBytes, bytes gbufferBytes,
-                             GraphicsImage sceneDataImg,
-                             u32 vertexCount, u32 indexCount)
+private fn sceneGpuSetBuffers(MeldSceneGpu gpu,
+                              vpointer vertexAddr, vpointer indexAddr,
+                              vpointer sceneDataAddr, vpointer gbufferAddr,
+                              bytes clusterBytes, bytes gbufferBytes,
+                              GraphicsImage sceneDataImg,
+                              u32 vertexCount, u32 indexCount)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return;
 
-    (*gpu).vertexAddr = vertexAddr;
-    (*gpu).indexAddr = indexAddr;
-    (*gpu).sceneDataAddr = sceneDataAddr;
-    (*gpu).gbufferAddr = gbufferAddr;
-    (*gpu).clusterBytes = clusterBytes;
-    (*gpu).gbufferBytes = gbufferBytes;
-    (*gpu).sceneDataImg = sceneDataImg;
-    (*gpu).vertexCount = vertexCount;
-    (*gpu).indexCount = indexCount;
+    (*x).vertexAddr = vertexAddr;
+    (*x).indexAddr = indexAddr;
+    (*x).sceneDataAddr = sceneDataAddr;
+    (*x).gbufferAddr = gbufferAddr;
+    (*x).clusterBytes = clusterBytes;
+    (*x).gbufferBytes = gbufferBytes;
+    (*x).sceneDataImg = sceneDataImg;
+    (*x).vertexCount = vertexCount;
+    (*x).indexCount = indexCount;
 }
 
 ;;GETTER
-const ImagePool *MeldSceneGpu_pool(const MeldSceneGpu *gpu)
+ImagePool MeldSceneGpu_pool(MeldSceneGpu gpu)
 {
-    if (!gpu)
-        return nullptr;
+    MeldSceneGpuData *x = gpu.pointer;
 
-    return (*gpu).pool;
+    if (!x || x == FREED) {
+        ImagePool empty;
+        empty.id = 0u;
+        empty.pointer = nullptr;
+        return empty;
+    }
+
+    return (*x).pool;
 }
 
 ;;GETTER
-u32 MeldSceneGpu_width(const MeldSceneGpu *gpu)
+u32 MeldSceneGpu_width(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return 0u;
 
-    return (*gpu).width;
+    return (*x).width;
 }
 
 ;;GETTER
-u32 MeldSceneGpu_height(const MeldSceneGpu *gpu)
+u32 MeldSceneGpu_height(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    MeldSceneGpuData *x = gpu.pointer;
+
+    if (!x || x == FREED)
         return 0u;
 
-    return (*gpu).height;
+    return (*x).height;
 }
 
-static fn meldOnSlotCompleted([[maybe_unused]] GraphicsCompute *gc, bool ok, any userdata)
+private fn meldOnSlotCompleted([[maybe_unused]] GraphicsCompute gc, bool ok, any userdata)
 {
     MeldSlotCompleteCtx *ctx = (MeldSlotCompleteCtx*) userdata;
-    MeldSceneGpu *gpu = slotCtxGpuField(ctx);
+    MeldSceneGpu gpu = slotCtxGpuField(ctx);
     u32 slotIdx = slotCtxIndexField(ctx);
-    if (!gpu || slotIdx >= SCENE_IMAGE_RING_SLOTS)
+    if (!gpu.pointer || gpu.pointer == FREED || slotIdx >= SCENE_IMAGE_RING_SLOTS)
         return;
 
     MeldView *view = sceneGpuViewField(gpu);
@@ -566,9 +669,9 @@ static fn meldOnSlotCompleted([[maybe_unused]] GraphicsCompute *gc, bool ok, any
     SpinLock_unlock(lock);
 }
 
-static u32 meldGpuRegisterComputeEntry(Graphics *gfx, string entryName)
+private u32 meldGpuRegisterComputeEntry(Graphics gfx, string entryName)
 {
-    if (!gfx || !entryName)
+    if (!gfx.pointer || gfx.pointer == FREED || !entryName)
         return 0u;
 
     static const string paths[4] = {
@@ -585,9 +688,9 @@ static u32 meldGpuRegisterComputeEntry(Graphics *gfx, string entryName)
     return 0u;
 }
 
-static u32 meldGpuRegisterMeshEntry(Graphics *gfx, string entryPair)
+private u32 meldGpuRegisterMeshEntry(Graphics gfx, string entryPair)
 {
-    if (!gfx || !entryPair)
+    if (!gfx.pointer || gfx.pointer == FREED || !entryPair)
         return 0u;
 
     static const string paths[4] = {
@@ -935,9 +1038,9 @@ static fn meldGpuBuildUniform(MeldSceneUniform *out, u32 width, u32 height,
     }
 }
 
-static fn meldGpuSoftwareFallback(const ImagePool *pool, const GraphicsImage *img)
+private fn meldGpuSoftwareFallback(ImagePool pool, const GraphicsImage *img)
 {
-    if (!pool || !img || !GraphicsImage_isValid(img))
+    if (!pool.pointer || pool.pointer == FREED || !img || !GraphicsImage_isValid(img))
         return;
 
     u8 *px = (u8*) ImageMemory_map(pool, GraphicsImage_data(img));
@@ -960,10 +1063,14 @@ static fn meldGpuSoftwareFallback(const ImagePool *pool, const GraphicsImage *im
 }
 
 ;;CONSTRUCTOR
-MeldSceneGpu *MeldSceneGpu_3(MeldView *view, u32 width, u32 height)
+MeldSceneGpu MeldSceneGpu_3(MeldView *view, u32 width, u32 height)
 {
+    MeldSceneGpu empty;
+    empty.id = 0u;
+    empty.pointer = nullptr;
+
     if (!view)
-        return nullptr;
+        return empty;
 
     u32 safeW = width;
     u32 safeH = height;
@@ -989,54 +1096,58 @@ MeldSceneGpu *MeldSceneGpu_3(MeldView *view, u32 width, u32 height)
     if (slabBytes < (8u * 1024u * 1024u))
         slabBytes = 8u * 1024u * 1024u;
 
-    ImagePool *pool = ImagePool(slabBytes);
-    if (!pool)
-        return nullptr;
+    ImagePool pool = ImagePool(slabBytes);
+    if (!pool.pointer || pool.pointer == FREED)
+        return empty;
 
-    ImageArena *arena = ImageArena(pool, IMAGE_MEMORY_SHARED, 0u);
-    if (!arena) {
-        ImagePool_destroy(pool);
-        return nullptr;
+    ImageArena arena = ImageArena(pool, IMAGE_MEMORY_SHARED, 0u);
+    if (!arena.pointer || arena.pointer == FREED) {
+        ImagePool_destroy(&pool);
+        return empty;
     }
 
-    Graphics *gfx = Graphics(pool);
-    if (!gfx) {
-        ImageArena_destroy(arena);
-        ImagePool_destroy(pool);
-        return nullptr;
+    Graphics gfx = Graphics(pool);
+    if (!gfx.pointer || gfx.pointer == FREED) {
+        ImageArena_destroy(&arena);
+        ImagePool_destroy(&pool);
+        return empty;
     }
 
     vthread gpuLane = vthread(gfx, VTHREAD_ROLE_MELD, "meld.scene3d.gpu");
-    if (!gpuLane) {
-        Graphics_destroy(gfx);
-        ImageArena_destroy(arena);
-        ImagePool_destroy(pool);
-        return nullptr;
+    if (!gpuLane.pointer || gpuLane.pointer == FREED) {
+        Graphics_destroy(&gfx);
+        ImageArena_destroy(&arena);
+        ImagePool_destroy(&pool);
+        return empty;
     }
 
-    MeldSceneGpu *gpu = (MeldSceneGpu*) MemoryArena_alloc(
-        Meld_arena(), 0u, sizeof(MeldSceneGpu));
-    if (!gpu) {
-        vthread_destroy(gpuLane);
-        Graphics_destroy(gfx);
-        ImageArena_destroy(arena);
-        ImagePool_destroy(pool);
-        return nullptr;
+    MeldSceneGpuData *data = (MeldSceneGpuData*) MemoryArena_alloc(
+        Meld_arena(), TYPE_BYTE_ARRAY, sizeof(MeldSceneGpuData));
+    if (!data) {
+        vthread_destroy(&gpuLane);
+        Graphics_destroy(&gfx);
+        ImageArena_destroy(&arena);
+        ImagePool_destroy(&pool);
+        return empty;
     }
-    memset(gpu, 0, sizeof(MeldSceneGpu));
+    memset(data, 0, sizeof(MeldSceneGpuData));
+    MeldSceneGpu gpu;
+    gpu.id = TYPE_BYTE_ARRAY;
+    gpu.pointer = data;
+
     sceneGpuSetCore(gpu, view, pool, arena, gfx, gpuLane, safeW, safeH);
 
     for (u32 i = 0u; i < SCENE_IMAGE_RING_SLOTS; i++) {
         slotCtxSetFields(sceneGpuSlotCtxAt(gpu, i), gpu, i);
-        GraphicsCompute *gc = GraphicsCompute(gpuLane, meldOnSlotCompleted,
-                                              sceneGpuSlotCtxAt(gpu, i));
+        GraphicsCompute gc = GraphicsCompute(gpuLane, meldOnSlotCompleted,
+                                             sceneGpuSlotCtxAt(gpu, i));
         vpointer uAddr = ImageArena_alloc(arena, sizeof(MeldSceneUniform), 32u);
-        if (!gc || uAddr == 0u) {
+        if (!gc.pointer || gc.pointer == FREED || uAddr == 0u) {
             if (uAddr != 0u)
                 ImageArena_free(arena, uAddr);
-            GraphicsCompute_destroy(gc);
-            MeldSceneGpu_destroy(gpu);
-            return nullptr;
+            GraphicsCompute_destroy(&gc);
+            MeldSceneGpu_destroy(&gpu);
+            return empty;
         }
         sceneGpuSetSlotPassAt(gpu, i, gc);
         sceneGpuSetUniformAddrAt(gpu, i, uAddr);
@@ -1059,8 +1170,8 @@ MeldSceneGpu *MeldSceneGpu_3(MeldView *view, u32 width, u32 height)
             ImageArena_free(arena, GraphicsImage_data(&sceneDataImg));
         ImageArena_free(arena, indexAddr);
         ImageArena_free(arena, vertexAddr);
-        MeldSceneGpu_destroy(gpu);
-        return nullptr;
+        MeldSceneGpu_destroy(&gpu);
+        return empty;
     }
 
     (discard) ImageMemory_write(pool, vertexAddr, verts, vertBytes);
@@ -1083,8 +1194,8 @@ MeldSceneGpu *MeldSceneGpu_3(MeldView *view, u32 width, u32 height)
     for (u32 i = 0u; i < SCENE_IMAGE_RING_SLOTS; i++) {
         GraphicsImage slotImg = GraphicsImage(gfx, arena, safeW, safeH, PIXEL_FORMAT_RGBA8_UNORM);
         if (!GraphicsImage_isValid(&slotImg)) {
-            MeldSceneGpu_destroy(gpu);
-            return nullptr;
+            MeldSceneGpu_destroy(&gpu);
+            return empty;
         }
         SceneImage_setImage(SceneImageRing_slot(ring, i), slotImg);
     }
@@ -1098,27 +1209,35 @@ fn MeldSceneGpu_destroy(MeldSceneGpu *gpu)
     if (!gpu)
         return;
 
+    MeldSceneGpu handle = *gpu;
+    if (!handle.pointer || handle.pointer == FREED)
+        return;
+
     for (u32 i = 0u; i < SCENE_IMAGE_RING_SLOTS; i++) {
-        GraphicsCompute *gc = sceneGpuSlotPassAt(gpu, i);
-        if (gc) {
+        GraphicsCompute gc = sceneGpuSlotPassAt(handle, i);
+        if (gc.pointer && gc.pointer != FREED) {
             (discard) GraphicsCompute_waitFence(gc, MELD_GPU_FENCE_TIMEOUT_MS);
             GraphicsCompute_setHostFn(gc, nullptr, nullptr);
         }
     }
 
-    MeldView *view = sceneGpuViewField(gpu);
-    ImageArena *arena = sceneGpuArenaField(gpu);
-    Graphics *gfx = sceneGpuGfxField(gpu);
-    ImagePool *pool = sceneGpuPoolMut(gpu);
-    vthread gpuLane = sceneGpuLaneField(gpu);
+    MeldView *view = sceneGpuViewField(handle);
+    ImageArena arena = sceneGpuArenaField(handle);
+    Graphics gfx = sceneGpuGfxField(handle);
+    ImagePool pool = sceneGpuPoolMut(handle);
+    vthread gpuLane = sceneGpuLaneField(handle);
 
+    GraphicsCompute emptyGc;
+    emptyGc.id = 0u;
+    emptyGc.pointer = nullptr;
     for (u32 i = 0u; i < SCENE_IMAGE_RING_SLOTS; i++) {
-        GraphicsCompute_destroy(sceneGpuSlotPassAt(gpu, i));
-        sceneGpuSetSlotPassAt(gpu, i, nullptr);
+        GraphicsCompute gc = sceneGpuSlotPassAt(handle, i);
+        GraphicsCompute_destroy(&gc);
+        sceneGpuSetSlotPassAt(handle, i, emptyGc);
     }
-    vthread_destroy(gpuLane);
+    vthread_destroy(&gpuLane);
 
-    if (view && arena) {
+    if (view && arena.pointer && arena.pointer != FREED) {
         SceneImageRing *ring = MeldView_ring(view);
         for (u32 i = 0u; i < SCENE_IMAGE_RING_SLOTS; i++) {
             SceneImage *slot = SceneImageRing_slot(ring, i);
@@ -1129,30 +1248,30 @@ fn MeldSceneGpu_destroy(MeldSceneGpu *gpu)
         }
     }
 
-    if (arena) {
-        if (sceneGpuSceneDataAddrField(gpu) != 0u)
-            ImageArena_free(arena, sceneGpuSceneDataAddrField(gpu));
-        if (sceneGpuIndexAddrField(gpu) != 0u)
-            ImageArena_free(arena, sceneGpuIndexAddrField(gpu));
-        if (sceneGpuVertexAddrField(gpu) != 0u)
-            ImageArena_free(arena, sceneGpuVertexAddrField(gpu));
+    if (arena.pointer && arena.pointer != FREED) {
+        if (sceneGpuSceneDataAddrField(handle) != 0u)
+            ImageArena_free(arena, sceneGpuSceneDataAddrField(handle));
+        if (sceneGpuIndexAddrField(handle) != 0u)
+            ImageArena_free(arena, sceneGpuIndexAddrField(handle));
+        if (sceneGpuVertexAddrField(handle) != 0u)
+            ImageArena_free(arena, sceneGpuVertexAddrField(handle));
         for (u32 i = 0u; i < SCENE_IMAGE_RING_SLOTS; i++) {
-            vpointer uAddr = sceneGpuUniformAddrAt(gpu, i);
+            vpointer uAddr = sceneGpuUniformAddrAt(handle, i);
             if (uAddr != 0u)
                 ImageArena_free(arena, uAddr);
         }
     }
 
-    if (gfx)
-        Graphics_destroy(gfx);
+    if (gfx.pointer && gfx.pointer != FREED)
+        Graphics_destroy(&gfx);
 
-    if (arena)
-        ImageArena_destroy(arena);
+    if (arena.pointer && arena.pointer != FREED)
+        ImageArena_destroy(&arena);
 
-    if (pool)
-        ImagePool_destroy(pool);
+    if (pool.pointer && pool.pointer != FREED)
+        ImagePool_destroy(&pool);
 
-    MemoryArena_free(Meld_arena(), gpu);
+    Object_free(*gpu);
 }
 
 ;;GETTER
@@ -1173,7 +1292,7 @@ static u32 sceneRingNewestSlotField(const SceneImageRing *ring)
     return (*ring).newestSlot;
 }
 
-static u32 meldGpuSelectSlotLocked(MeldSceneGpu *gpu, SceneImageRing *ring)
+private u32 meldGpuSelectSlotLocked(MeldSceneGpu gpu, SceneImageRing *ring)
 {
     u32 preferred = SceneImageRing_selectWriteSlot(ring);
     if (!sceneGpuSlotInFlightAt(gpu, preferred))
@@ -1190,15 +1309,15 @@ static u32 meldGpuSelectSlotLocked(MeldSceneGpu *gpu, SceneImageRing *ring)
     return preferred;
 }
 
-u64 MeldSceneGpu_render(MeldSceneGpu *gpu, const MeldSceneParams *params)
+u64 MeldSceneGpu_render(MeldSceneGpu gpu, const MeldSceneParams *params)
 {
-    if (!gpu)
+    if (!gpu.pointer || gpu.pointer == FREED)
         return 0u;
 
     MeldView *view = sceneGpuViewField(gpu);
-    Graphics *gfx = sceneGpuGfxField(gpu);
-    const ImagePool *pool = MeldSceneGpu_pool(gpu);
-    if (!view || !gfx || !pool)
+    Graphics gfx = sceneGpuGfxField(gpu);
+    ImagePool pool = MeldSceneGpu_pool(gpu);
+    if (!view || !gfx.pointer || gfx.pointer == FREED || !pool.pointer || pool.pointer == FREED)
         return 0u;
 
     SceneImageRing *ring = MeldView_ring(view);
@@ -1216,9 +1335,9 @@ u64 MeldSceneGpu_render(MeldSceneGpu *gpu, const MeldSceneParams *params)
     if (!GraphicsImage_isValid(&targetImg))
         return 0u;
 
-    GraphicsCompute *slotPass = sceneGpuSlotPassAt(gpu, slotIdx);
+    GraphicsCompute slotPass = sceneGpuSlotPassAt(gpu, slotIdx);
     vpointer uAddr = sceneGpuUniformAddrAt(gpu, slotIdx);
-    if (!slotPass || uAddr == 0u)
+    if (!slotPass.pointer || slotPass.pointer == FREED || uAddr == 0u)
         return 0u;
 
     if (wasInFlight)
@@ -1337,9 +1456,9 @@ u64 MeldSceneGpu_render(MeldSceneGpu *gpu, const MeldSceneParams *params)
     return ver;
 }
 
-const SceneImage *MeldSceneGpu_acquireNewest(MeldSceneGpu *gpu)
+const SceneImage *MeldSceneGpu_acquireNewest(MeldSceneGpu gpu)
 {
-    if (!gpu)
+    if (!gpu.pointer || gpu.pointer == FREED)
         return nullptr;
 
     MeldView *view = sceneGpuViewField(gpu);
@@ -1353,9 +1472,9 @@ const SceneImage *MeldSceneGpu_acquireNewest(MeldSceneGpu *gpu)
     return newest;
 }
 
-fn MeldSceneGpu_release(MeldSceneGpu *gpu, const SceneImage *acquired)
+fn MeldSceneGpu_release(MeldSceneGpu gpu, const SceneImage *acquired)
 {
-    if (!gpu || !acquired)
+    if (!gpu.pointer || gpu.pointer == FREED || !acquired)
         return;
 
     MeldView *view = sceneGpuViewField(gpu);

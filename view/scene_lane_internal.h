@@ -8,14 +8,14 @@
  *
  * MeldView *view          - borrowed target MeldView owning the 3-slot SceneImageRing
  * vthread worker          - owned VTHREAD_ROLE_MELD CPU+GPU lane
- * Timer *timer            - owned vexspoke refresh-rate Timer (thread + Clock)
+ * Timer timer             - owned vexspoke refresh-rate Timer (thread + Clock)
  * MeldSceneTickFn onTick  - optional per-tick scene update callback
  * any tickUserdata        - borrowed caller context for onTick
  */
-struct MeldSceneLane {
+struct MeldSceneLaneData {
     MeldView *view;
     vthread worker;
-    Timer *timer;
+    Timer timer;
     MeldSceneTickFn onTick;
     any tickUserdata;
 };

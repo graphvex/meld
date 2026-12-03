@@ -115,7 +115,7 @@ _Static_assert(sizeof(MeldSceneUniform) == 832, "MeldSceneUniform must match Met
  * u32 slotIdx       - SceneImageRing slot index (0..2)
  */
 typedef struct MeldSlotCompleteCtx {
-    MeldSceneGpu *gpu;
+    MeldSceneGpu gpu;
     u32 slotIdx;
 } MeldSlotCompleteCtx;
 
@@ -127,7 +127,7 @@ typedef struct MeldSlotCompleteCtx {
  * ImageArena *arena             - owned GPU SceneArena for ring, meshes, clusters, G-Buffer
  * Graphics *gfx                 - owned dedicated Graphics context
  * vthread gpuLane               - owned GPU command queue lane
- * GraphicsCompute *slotPass[3]  - one GraphicsCompute per ring slot for 3-in-flight pipelining
+ * GraphicsCompute slotPass[3]  - one GraphicsCompute per ring slot for 3-in-flight pipelining
  * MeldSlotCompleteCtx slotCtx[3]- per-slot completion callback contexts
  * vpointer uniformAddr[3]       - per-slot persistent MeldSceneUniform GPU buffers
  * bool slotInFlight[3]          - true while slot's GPU command buffer is in flight
@@ -151,13 +151,13 @@ typedef struct MeldSlotCompleteCtx {
  * u64 latestPublishedVersion    - newest published SceneImageRing version
  * SpinLock ringLock             - guards slot selection, publish, acquire, release
  */
-struct MeldSceneGpu {
+struct MeldSceneGpuData {
     MeldView *view;
-    ImagePool *pool;
-    ImageArena *arena;
-    Graphics *gfx;
+    ImagePool pool;
+    ImageArena arena;
+    Graphics gfx;
     vthread gpuLane;
-    GraphicsCompute *slotPass[SCENE_IMAGE_RING_SLOTS];
+    GraphicsCompute slotPass[SCENE_IMAGE_RING_SLOTS];
     MeldSlotCompleteCtx slotCtx[SCENE_IMAGE_RING_SLOTS];
     vpointer uniformAddr[SCENE_IMAGE_RING_SLOTS];
     bool slotInFlight[SCENE_IMAGE_RING_SLOTS];
